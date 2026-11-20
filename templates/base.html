@@ -1,0 +1,38 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Taketori{% endblock %}</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<nav class="navbar">
+    <a class="brand" href="{{ url_for('home') }}">Taketori</a>
+
+    {% if current_user.is_authenticated %}
+        <div class="nav-links">
+
+            {% if current_user.has_role('admin') %}
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('admin_users') }}">Manage Users</a>
+            {% endif %}
+
+            {% if current_user.has_role('participant') %}
+                <a href="{{ url_for('experiment') }}">Experiment</a>
+            {% endif %}
+
+            <a href="{{ url_for('auth.logout') }}">Logout</a>
+        </div>
+    {% endif %}
+</nav>
+
+<main class="page-content">
+    {% block content %}{% endblock %}
+</main>
+
+</body>
+</html>

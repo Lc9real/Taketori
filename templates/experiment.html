@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Memory Experiment</title>
+</head>
+<body>
+
+    <h1>Memory Experiment</h1>
+
+    <p id="instruction">
+        Press Start when you are ready.
+    </p>
+
+    <h2 id="number"></h2>
+
+    <button id="start-button">Start experiment</button>
+
+    <button id="done-button" hidden>Done</button>
+
+    <form id="recall-form" hidden>
+        <label id="recall-label" for="answer">
+            Enter the first number:
+        </label>
+
+        <input
+            id="answer"
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]{8}"
+            minlength="8"
+            maxlength="8"
+            required
+        >
+
+        <button type="submit">Submit answer</button>
+    </form>
+
+    <p id="status"></p>
+
+    <script src="{{ url_for('static', filename='js/experiment.js') }}"></script>
+
+</body>
+</html>
