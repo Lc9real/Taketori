@@ -1,8 +1,8 @@
-
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
+    token_hash TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -39,16 +39,14 @@ CREATE TABLE IF NOT EXISTS trials (
     presented_number INTEGER NOT NULL,
     learning_time_ms INTEGER,
     recalled_number INTEGER,
-    correct INTEGER,
     correct_digits INTEGER,
-    accuracy REAL,
     recall_time_ms INTEGER,
 
     FOREIGN KEY (session_id) REFERENCES sessions(id),
     UNIQUE (session_id, trial_number)
 );
 
-INSERT OR IGNORE INTO roles (name) VALUES ('participant');
+INSERT OR IGNORE INTO roles (name) VALUES ('client');
 INSERT OR IGNORE INTO roles (name) VALUES ('admin');
 
 CREATE INDEX IF NOT EXISTS idx_sessions_user

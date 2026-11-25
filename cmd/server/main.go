@@ -1,0 +1,94 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"sync"
+	"syscall"
+	"time"
+
+	"github.com/Lc9real/Taketori/internal/auth"
+	"github.com/Lc9real/Taketori/internal/config"
+	"github.com/Lc9real/Taketori/internal/database"
+	"github.com/Lc9real/Taketori/internal/user"
+)
+
+func main() {
+	cfg := config.Load()
+	runServer(cfg)
+}
+
+func runServer(cfg *config.Config) {
+
+	slog.Info("Starting server")
+	db, err := database.Connect(&cfg.Database)
+	if err != nil {
+		slog.Error("Couldnt launch database connection", "err", err)
+		return
+	}
+
+	mux := http.NewServeMux()
+	userRepository := user.NewRepository(db.DB)
+
+	authService := auth.NewService(userRepository)
+	authHandler := auth.NewHandler(authService)
+	authMiddleware := auth.Middleware(userRepository)
+
+	mux.HandleFunc("POST /api/login", authHandler.Login)
+
+	mux.Handle(
+		"POST /api/logout",
+		authMiddleware(http.HandlerFunc(authHandler.Logout)),
+	)
+
+	httpServer := &http.Server{
+		Addr:    cfg.Server.Host + ":" + cfg.Server.Port,
+		Handler: mux,
+	}
+
+	go func() {
+		slog.Info("Starting HTTP server...")
+
+		err := httpServer.ListenAndServe()
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			slog.Error("HTTP server error", "err", err)
+			os.Exit(1)
+		}
+	}()
+
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+
+		sigChan := make(chan os.Signal, 5)
+		signal.Notify(sigChan, syscall.SIGTERM, syscall.SIGINT)
+
+		<-sigChan
+		slog.Info("Shutting down server")
+
+		shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer shutdownCancel()
+
+		err := httpServer.Shutdown(shutdownCtx)
+		if err != nil {
+			slog.Error("Timeout shutting down http server", "err", err)
+		} else {
+			slog.Info("Successfully shutdown HTTP server")
+		}
+
+		err = db.Disconnect()
+		if err != nil {
+			slog.Error("Error while disconnecting database", "err", err)
+		}
+	}()
+
+	wg.Wait()
+
+	slog.Info("Succesfully shutdown server")
+
+}
