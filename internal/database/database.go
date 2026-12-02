@@ -36,8 +36,8 @@ func Connect(cfg *config.DatabaseConfig) (*Database, error) {
 		return nil, fmt.Errorf("Opening database: %w", err)
 	}
 
-	db.SetMaxOpenConns(1)
-	db.SetMaxIdleConns(1)
+	db.SetMaxOpenConns(5)
+	db.SetMaxIdleConns(5)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
