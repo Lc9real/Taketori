@@ -8,6 +8,7 @@ import (
 	"log/slog"
 )
 
+var ErrSessionNotFound = errors.New("session not found")
 var ErrAlreadyProcessed = errors.New("trial or session has already been processed")
 
 type Repository struct {
@@ -98,6 +99,9 @@ func (r *Repository) GetSessionById(ctx context.Context, id int64) (*Session, er
 		&session.Status,
 	)
 
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrSessionNotFound
+	}
 	if err != nil {
 		return nil, err
 	}

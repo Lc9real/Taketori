@@ -9,7 +9,10 @@ import (
 	"github.com/Lc9real/Taketori/internal/auth"
 )
 
-var ErrNoAccess = errors.New("access denied")
+var (
+	ErrNoAccess        = errors.New("access denied")
+	ErrSessionInactive = errors.New("session is not in progress")
+)
 
 type Service struct {
 	Repo *Repository
@@ -21,20 +24,23 @@ func NewService(repo *Repository) *Service {
 	}
 }
 
-func (s *Service) startSession(ctx context.Context, user auth.UserContext) (Session, error) {
+func (s *Service) startSession(ctx context.Context, user auth.UserContext) (SessionCreationResponse, error) {
 	randomNum := rand.IntN(100_000_000)
 
 	sessionId, err := s.Repo.CreateSessionWithFirstTrial(ctx, user.Id, randomNum)
 	if err != nil {
-		return Session{}, err
+		return SessionCreationResponse{}, err
 	}
 
 	sess, err := s.Repo.GetSessionById(ctx, sessionId)
 	if err != nil {
-		return Session{}, err
+		return SessionCreationResponse{}, err
 	}
 
-	return *sess, nil
+	return SessionCreationResponse{
+		SessionId: sess.Id,
+		Number:    randomNum,
+	}, nil
 }
 
 func (s *Service) finishTrialCreateNext(ctx context.Context, req FinishTrialRequest, user auth.UserContext) (FinishTrialResponse, error) {
@@ -49,7 +55,7 @@ func (s *Service) finishTrialCreateNext(ctx context.Context, req FinishTrialRequ
 		return FinishTrialResponse{}, fmt.Errorf("trial 0 does not exist")
 	}
 	if sess.Status != "in_progress" {
-		return FinishTrialResponse{}, fmt.Errorf("session is not in progress")
+		return FinishTrialResponse{}, ErrSessionInactive
 	}
 	matching := countMatchingDigits(sess.Trials[0].PresentedNumber, req.RecalledNumber)
 	var randomNum int = rand.IntN(100_000_000)
@@ -81,7 +87,7 @@ func (s *Service) finishSession(ctx context.Context, req FinishSessionRequest, u
 		return FinishSessionResponse{}, fmt.Errorf("trial 1 does not exist")
 	}
 	if sess.Status != "in_progress" {
-		return FinishSessionResponse{}, fmt.Errorf("session is not in progress")
+		return FinishSessionResponse{}, ErrSessionInactive
 	}
 	matching := countMatchingDigits(sess.Trials[1].PresentedNumber, req.RecalledNumber)
 	err = s.Repo.FinishTrialAndFinalizeSession(

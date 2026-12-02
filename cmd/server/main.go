@@ -14,6 +14,7 @@ import (
 	"github.com/Lc9real/Taketori/internal/auth"
 	"github.com/Lc9real/Taketori/internal/config"
 	"github.com/Lc9real/Taketori/internal/database"
+	"github.com/Lc9real/Taketori/internal/session"
 	"github.com/Lc9real/Taketori/internal/user"
 )
 
@@ -33,16 +34,33 @@ func runServer(cfg *config.Config) {
 
 	mux := http.NewServeMux()
 	userRepository := user.NewRepository(db.DB)
+	sessionRepository := session.NewRepository(db.DB)
 
 	authService := auth.NewService(userRepository)
 	authHandler := auth.NewHandler(authService)
 	authMiddleware := auth.Middleware(userRepository)
+	sessionService := session.NewService(sessionRepository)
+	sessionHandler := session.NewHandler(sessionService)
 
 	mux.HandleFunc("POST /api/login", authHandler.Login)
 
 	mux.Handle(
 		"POST /api/logout",
 		authMiddleware(http.HandlerFunc(authHandler.Logout)),
+	)
+
+	mux.Handle(
+		"POST /api/sessions",
+		authMiddleware(http.HandlerFunc(sessionHandler.StartSession)),
+	)
+
+	mux.Handle(
+		"POST /api/sessions/trial",
+		authMiddleware(http.HandlerFunc(sessionHandler.FinishTrialCreateNext)),
+	)
+	mux.Handle(
+		"POST /api/sessions/finish",
+		authMiddleware(http.HandlerFunc(sessionHandler.FinishSession)),
 	)
 
 	httpServer := &http.Server{
