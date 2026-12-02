@@ -36,7 +36,7 @@ func Middleware(users *user.Repository) func(http.Handler) http.Handler {
 			}
 
 			userContext := UserContext{
-				ID:        foundUser.Id,
+				Id:        foundUser.Id,
 				Roles:     foundUser.Roles,
 				TokenHash: tokenHash,
 			}

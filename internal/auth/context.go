@@ -3,7 +3,7 @@ package auth
 import "context"
 
 type UserContext struct {
-	ID        int64
+	Id        int64
 	Roles     []string
 	TokenHash string
 }

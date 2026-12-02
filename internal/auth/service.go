@@ -50,7 +50,7 @@ func (s *Service) Login(ctx context.Context, username string, password string) (
 func (s *Service) Logout(ctx context.Context, user UserContext) error {
 	return s.users.ClearToken(
 		ctx,
-		user.ID,
+		user.Id,
 		user.TokenHash,
 	)
 }
