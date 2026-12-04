@@ -66,6 +66,10 @@ func runServer(cfg *config.Config) {
 		"POST /api/sessions",
 		authMiddleware(http.HandlerFunc(sessionHandler.GetSessions)),
 	)
+	mux.Handle(
+		"POST /api/session",
+		authMiddleware(http.HandlerFunc(sessionHandler.GetSession)),
+	)
 
 	httpServer := &http.Server{
 		Addr:    cfg.Server.Host + ":" + cfg.Server.Port,

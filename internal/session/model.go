@@ -56,5 +56,13 @@ type GetSessionsRequest struct {
 }
 
 type GetSessionsResponse struct {
-	sessions []Session
+	Sessions []Session
+}
+
+type GetSessionRequest struct {
+	SessionId int64 `json:"session_id"`
+}
+
+type GetSessionResponse struct {
+	Session Session
 }
