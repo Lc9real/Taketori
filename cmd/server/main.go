@@ -50,7 +50,7 @@ func runServer(cfg *config.Config) {
 	)
 
 	mux.Handle(
-		"POST /api/sessions",
+		"POST /api/sessions/start",
 		authMiddleware(http.HandlerFunc(sessionHandler.StartSession)),
 	)
 
@@ -61,6 +61,10 @@ func runServer(cfg *config.Config) {
 	mux.Handle(
 		"POST /api/sessions/finish",
 		authMiddleware(http.HandlerFunc(sessionHandler.FinishSession)),
+	)
+	mux.Handle(
+		"POST /api/sessions",
+		authMiddleware(http.HandlerFunc(sessionHandler.GetSessions)),
 	)
 
 	httpServer := &http.Server{

@@ -113,6 +113,22 @@ func (s *Service) finishSession(ctx context.Context, req FinishSessionRequest, u
 	}, nil
 }
 
+func (s *Service) getSessions(ctx context.Context, req GetSessionsRequest, user auth.UserContext) (GetSessionsResponse, error) {
+	if req.UserId == 0 {
+		req.UserId = user.Id
+	}
+	if !user.IsAdmin() && req.UserId != user.Id {
+		return GetSessionsResponse{}, ErrNoAccess
+	}
+
+	sess, err := s.Repo.GetSessionsByUser(ctx, req.UserId)
+	if err != nil {
+		return GetSessionsResponse{}, err
+	}
+	return GetSessionsResponse{sessions: sess}, nil
+
+}
+
 func countMatchingDigits(num1, num2 int) int {
 	matches := 0
 

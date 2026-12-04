@@ -50,3 +50,11 @@ type FinishSessionResponse struct {
 	Status    string
 	Trials    [2]Trial
 }
+
+type GetSessionsRequest struct {
+	UserId int64 `json:"user_id"`
+}
+
+type GetSessionsResponse struct {
+	sessions []Session
+}

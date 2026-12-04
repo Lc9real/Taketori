@@ -116,3 +116,34 @@ func (h *Handler) FinishSession(w http.ResponseWriter, r *http.Request) {
 
 	_ = json.NewEncoder(w).Encode(resp)
 }
+
+func (h *Handler) GetSessions(w http.ResponseWriter, r *http.Request) {
+	// TODO: instead of json user id make it in url /sessions/{userid}
+	user, ok := auth.GetUser(r.Context())
+	if !ok {
+		http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
+		return
+	}
+	var request GetSessionsRequest
+
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+		http.Error(w, `{"error":"invalid request"}`, http.StatusBadRequest)
+		return
+	}
+
+	resp, err := h.service.getSessions(r.Context(), request, user)
+	if err != nil {
+		if errors.Is(err, ErrNoAccess) {
+			http.Error(w, `{"error":"access denied"}`, http.StatusForbidden)
+			return
+		}
+		slog.Error("failed getting session", "err", err)
+		http.Error(w, `{"error":"internal server error"}`, http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+
+	_ = json.NewEncoder(w).Encode(resp)
+}
