@@ -129,7 +129,6 @@ func (s *Service) getSessions(ctx context.Context, userId int64, user auth.UserC
 }
 
 func (s *Service) getSession(ctx context.Context, sessionId int64, user auth.UserContext) (GetSessionResponse, error) {
-	// TODO: same as getSessions
 	sess, err := s.Repo.GetSessionById(ctx, sessionId)
 	if err != nil {
 		return GetSessionResponse{}, err
