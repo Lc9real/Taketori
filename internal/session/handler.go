@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
 
 	"github.com/Lc9real/Taketori/internal/auth"
 )
@@ -118,20 +119,19 @@ func (h *Handler) FinishSession(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) GetSessions(w http.ResponseWriter, r *http.Request) {
-	// TODO: instead of json user id make it in url /sessions/{userid}
 	user, ok := auth.GetUser(r.Context())
 	if !ok {
 		http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
 		return
 	}
-	var request GetSessionsRequest
 
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-		http.Error(w, `{"error":"invalid request"}`, http.StatusBadRequest)
+	userId := r.PathValue("userId")
+	userIdInt, err := strconv.ParseInt(userId, 10, 64)
+	if err != nil {
+		http.Error(w, `{"error":"User Id has to be a number"}`, http.StatusBadRequest)
 		return
 	}
-
-	resp, err := h.service.getSessions(r.Context(), request, user)
+	resp, err := h.service.getSessions(r.Context(), userIdInt, user)
 	if err != nil {
 		if errors.Is(err, ErrNoAccess) {
 			http.Error(w, `{"error":"access denied"}`, http.StatusForbidden)
@@ -149,20 +149,20 @@ func (h *Handler) GetSessions(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) GetSession(w http.ResponseWriter, r *http.Request) {
-	// TODO: instead of json user id make it in url /sessions/{userid}
 	user, ok := auth.GetUser(r.Context())
 	if !ok {
 		http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
 		return
 	}
-	var request GetSessionRequest
 
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-		http.Error(w, `{"error":"invalid request"}`, http.StatusBadRequest)
+	sessionId := r.PathValue("sessionId")
+	sessionIdInt, err := strconv.ParseInt(sessionId, 10, 64)
+	if err != nil {
+		http.Error(w, `{"error":"User Id has to be a number"}`, http.StatusBadRequest)
 		return
 	}
 
-	resp, err := h.service.getSession(r.Context(), request, user)
+	resp, err := h.service.getSession(r.Context(), sessionIdInt, user)
 	if err != nil {
 		if errors.Is(err, ErrNoAccess) {
 			http.Error(w, `{"error":"access denied"}`, http.StatusForbidden)

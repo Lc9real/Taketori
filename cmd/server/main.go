@@ -63,11 +63,11 @@ func runServer(cfg *config.Config) {
 		authMiddleware(http.HandlerFunc(sessionHandler.FinishSession)),
 	)
 	mux.Handle(
-		"POST /api/sessions",
+		"POST /api/{userId}/sessions",
 		authMiddleware(http.HandlerFunc(sessionHandler.GetSessions)),
 	)
 	mux.Handle(
-		"POST /api/session",
+		"POST /api/session/{sessionId}",
 		authMiddleware(http.HandlerFunc(sessionHandler.GetSession)),
 	)
 

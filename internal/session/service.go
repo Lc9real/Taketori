@@ -113,24 +113,24 @@ func (s *Service) finishSession(ctx context.Context, req FinishSessionRequest, u
 	}, nil
 }
 
-func (s *Service) getSessions(ctx context.Context, req GetSessionsRequest, user auth.UserContext) (GetSessionsResponse, error) {
-	if req.UserId == 0 {
-		req.UserId = user.Id
+func (s *Service) getSessions(ctx context.Context, userId int64, user auth.UserContext) (GetSessionsResponse, error) {
+	if userId == 0 {
+		userId = user.Id
 	}
-	if !user.IsAdmin() && req.UserId != user.Id {
+	if !user.IsAdmin() && userId != user.Id {
 		return GetSessionsResponse{}, ErrNoAccess
 	}
 
-	sess, err := s.Repo.GetSessionsByUser(ctx, req.UserId)
+	sess, err := s.Repo.GetSessionsByUser(ctx, userId)
 	if err != nil {
 		return GetSessionsResponse{}, err
 	}
 	return GetSessionsResponse{Sessions: sess}, nil
 }
 
-func (s *Service) getSession(ctx context.Context, req GetSessionRequest, user auth.UserContext) (GetSessionResponse, error) {
+func (s *Service) getSession(ctx context.Context, sessionId int64, user auth.UserContext) (GetSessionResponse, error) {
 	// TODO: same as getSessions
-	sess, err := s.Repo.GetSessionById(ctx, req.SessionId)
+	sess, err := s.Repo.GetSessionById(ctx, sessionId)
 	if err != nil {
 		return GetSessionResponse{}, err
 	}
