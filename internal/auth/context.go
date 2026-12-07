@@ -1,10 +1,14 @@
 package auth
 
-import "context"
+import (
+	"context"
+
+	"github.com/Lc9real/Taketori/internal/user"
+)
 
 type UserContext struct {
 	Id        int64
-	Roles     []string
+	Roles     []user.Role
 	TokenHash string
 }
 
@@ -19,7 +23,7 @@ func GetUser(ctx context.Context) (UserContext, bool) {
 	return user, ok
 }
 
-func (u UserContext) HasRole(role string) bool {
+func (u UserContext) HasRole(role user.Role) bool {
 	for _, userRole := range u.Roles {
 		if userRole == role {
 			return true

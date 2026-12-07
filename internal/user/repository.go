@@ -3,6 +3,18 @@ package user
 import (
 	"context"
 	"database/sql"
+	"errors"
+)
+
+var (
+	ErrRoleNotFound      = errors.New("role not found")
+	ErrRoleAlreadyExists = errors.New("user already has this role")
+	ErrRoleNotAssigned   = errors.New("role is not assigned to user")
+)
+
+const (
+	roleClientId int64 = 1
+	roleAdminId  int64 = 2
 )
 
 type Repository struct {
@@ -17,15 +29,19 @@ func (r *Repository) GetById(ctx context.Context, id int64) (*User, error) {
 	user := &User{}
 
 	err := r.DB.QueryRowContext(ctx, `SELECT id, username, password_hash, COALESCE(token_hash, ''), created_at
-        FROM users
-        WHERE id = ?`, id).Scan(
+		FROM users
+		WHERE id = ?`, id).Scan(
 		&user.Id,
 		&user.Username,
 		&user.PasswordHash,
 		&user.TokenHash,
 		&user.CreatedAt,
 	)
+	if err != nil {
+		return nil, err
+	}
 
+	user.Roles, err = r.getRoles(ctx, user.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -37,17 +53,21 @@ func (r *Repository) GetByUsername(ctx context.Context, username string) (*User,
 	user := &User{}
 
 	err := r.DB.QueryRowContext(ctx, `
-        SELECT id, username, password_hash, COALESCE(token_hash, ''), created_at
-        FROM users
-        WHERE username = ?
-    `, username).Scan(
+		SELECT id, username, password_hash, COALESCE(token_hash, ''), created_at
+		FROM users
+		WHERE username = ?
+		`, username).Scan(
 		&user.Id,
 		&user.Username,
 		&user.PasswordHash,
 		&user.TokenHash,
 		&user.CreatedAt,
 	)
+	if err != nil {
+		return nil, err
+	}
 
+	user.Roles, err = r.getRoles(ctx, user.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -57,10 +77,9 @@ func (r *Repository) GetByUsername(ctx context.Context, username string) (*User,
 
 func (r *Repository) Create(ctx context.Context, username string, passwordHash string) (int64, error) {
 	result, err := r.DB.ExecContext(ctx, `
-        INSERT INTO users (username, password_hash)
-        VALUES (?, ?)
-    `, username, passwordHash)
-
+		INSERT INTO users (username, password_hash)
+		VALUES (?, ?)
+	`, username, passwordHash)
 	if err != nil {
 		return 0, err
 	}
@@ -68,76 +87,177 @@ func (r *Repository) Create(ctx context.Context, username string, passwordHash s
 	return result.LastInsertId()
 }
 
+func (r *Repository) AddRole(ctx context.Context, userId int64, role Role) error {
+	roleId, err := roleToId(role)
+	if err != nil {
+		return err
+	}
+
+	result, err := r.DB.ExecContext(ctx, `
+		INSERT INTO user_roles (user_id, role_id)
+		VALUES (?, ?)
+		ON CONFLICT(user_id, role_id) DO NOTHING`,
+		userId, roleId)
+	if err != nil {
+		return err
+	}
+
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if affected == 0 {
+		return ErrRoleAlreadyExists
+	}
+
+	return nil
+}
+
+func (r *Repository) RemoveRole(ctx context.Context, userId int64, role Role) error {
+	roleId, err := roleToId(role)
+	if err != nil {
+		return err
+	}
+
+	result, err := r.DB.ExecContext(ctx, `
+		DELETE FROM user_roles
+		WHERE user_id = ? AND role_id = ?`,
+		userId, roleId)
+	if err != nil {
+		return err
+	}
+
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if affected == 0 {
+		return ErrRoleNotAssigned
+	}
+
+	return nil
+}
+
 func (r *Repository) GetByToken(ctx context.Context, tokenHash string) (*User, error) {
-	rows, err := r.DB.QueryContext(
-		ctx,
-		`SELECT u.id, u.username, r.name
-		 FROM users AS u
-		 LEFT JOIN user_roles AS ur ON ur.user_id = u.id
-		 LEFT JOIN roles AS r ON r.id = ur.role_id
-		 WHERE u.token_hash = ?`,
-		tokenHash,
+	user := &User{}
+
+	err := r.DB.QueryRowContext(ctx, `
+		SELECT id, username, password_hash,
+		       COALESCE(token_hash, ''), created_at
+		FROM users
+		WHERE token_hash = ?
+	`, tokenHash).Scan(
+		&user.Id,
+		&user.Username,
+		&user.PasswordHash,
+		&user.TokenHash,
+		&user.CreatedAt,
 	)
+	if err != nil {
+		return nil, err
+	}
+
+	user.Roles, err = r.getRoles(ctx, user.Id)
+	if err != nil {
+		return nil, err
+	}
+
+	return user, nil
+}
+
+func (r *Repository) getRoles(ctx context.Context, userId int64) ([]Role, error) {
+	rows, err := r.DB.QueryContext(ctx, `
+		SELECT role_id
+		FROM user_roles
+		WHERE user_id = ?
+		ORDER BY role_id
+	`, userId)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	var user User
-	found := false
+	roles := []Role{}
 
 	for rows.Next() {
-		var role sql.NullString
+		var roleId int64
 
-		if err := rows.Scan(
-			&user.Id,
-			&user.Username,
-			&role,
-		); err != nil {
+		if err := rows.Scan(&roleId); err != nil {
 			return nil, err
 		}
 
-		found = true
-
-		if role.Valid {
-			user.Roles = append(user.Roles, role.String)
+		role, err := idToRole(roleId)
+		if err != nil {
+			return nil, err
 		}
+
+		roles = append(roles, role)
 	}
 
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 
-	if !found {
-		return nil, sql.ErrNoRows
-	}
+	return roles, nil
+}
 
-	return &user, nil
+func roleToId(role Role) (int64, error) {
+	switch role {
+	case RoleClient:
+		return roleClientId, nil
+	case RoleAdmin:
+		return roleAdminId, nil
+	default:
+		return 0, ErrRoleNotFound
+	}
+}
+
+func idToRole(id int64) (Role, error) {
+	switch id {
+	case roleClientId:
+		return RoleClient, nil
+	case roleAdminId:
+		return RoleAdmin, nil
+	default:
+		return "", ErrRoleNotFound
+	}
 }
 
 // SetToken replaces the user's currently active token hash.
-func (r *Repository) SetToken(ctx context.Context, userID int64, tokenHash string) error {
-	_, err := r.DB.ExecContext(
+func (r *Repository) SetToken(ctx context.Context, userId int64, tokenHash string) error {
+	result, err := r.DB.ExecContext(
 		ctx,
 		`UPDATE users
-		 SET token_hash = ?
-		 WHERE id = ?`,
+		SET token_hash = ?
+		WHERE id = ?`,
 		tokenHash,
-		userID,
+		userId,
 	)
+	if err != nil {
+		return err
+	}
 
-	return err
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if affected == 0 {
+		return sql.ErrNoRows
+	}
+
+	return nil
 }
 
 // ClearToken invalidates the token only if it is still the
 // token used by this request.
-func (r *Repository) ClearToken(ctx context.Context, userID int64, tokenHash string) error {
-	_, err := r.DB.ExecContext(
-		ctx,
+func (r *Repository) ClearToken(ctx context.Context, userId int64, tokenHash string) error {
+	_, err := r.DB.ExecContext(ctx,
 		`UPDATE users
-		 SET token_hash = NULL
-		 WHERE id = ? AND token_hash = ?`,
-		userID,
+		SET token_hash = NULL
+		WHERE id = ? AND token_hash = ?`,
+		userId,
 		tokenHash,
 	)
 
