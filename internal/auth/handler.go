@@ -25,7 +25,8 @@ type loginRequest struct {
 }
 
 type loginResponse struct {
-	Token string `json:"token"`
+	Token  string `json:"token"`
+	UserId int64  `json:"user_id"`
 }
 
 func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
@@ -48,7 +49,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := h.service.Login(
+	token, userId, err := h.service.Login(
 		r.Context(),
 		request.Username,
 		request.Password,
@@ -62,7 +63,8 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 
 	_ = json.NewEncoder(w).Encode(loginResponse{
-		Token: token,
+		Token:  token,
+		UserId: userId,
 	})
 }
 

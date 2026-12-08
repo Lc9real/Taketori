@@ -31,6 +31,13 @@ func Connect(cfg *config.DatabaseConfig) (*Database, error) {
 		return nil, fmt.Errorf("Creating database directory: %w", err)
 	}
 
+	_, err := os.Stat(cfg.Path)
+	databaseExists := err == nil
+
+	if err != nil && !os.IsNotExist(err) {
+		return nil, fmt.Errorf("Checking database file: %w", err)
+	}
+
 	db, err := sql.Open("sqlite", cfg.Path)
 	if err != nil {
 		return nil, fmt.Errorf("Opening database: %w", err)
@@ -57,6 +64,44 @@ func Connect(cfg *config.DatabaseConfig) (*Database, error) {
 	if err := d.Initialize(ctx); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("Initializing database: %w", err)
+	}
+
+	if !databaseExists {
+
+		tx, err := d.BeginTx(ctx, nil)
+		if err != nil {
+			return nil, err
+		}
+		defer tx.Rollback()
+
+		result, err := tx.ExecContext(ctx,
+			"INSERT INTO users (username, password_hash) VALUES (?, ?)",
+			"Admin",
+			"AdminPassword123",
+		)
+		if err != nil {
+			return nil, fmt.Errorf("inserting initial admin: %w", err)
+		}
+
+		userId, err := result.LastInsertId()
+		if err != nil {
+			return nil, err
+		}
+
+		_, err = tx.ExecContext(ctx,
+			"INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)",
+			userId,
+			2,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("assigning admin role: %w", err)
+		}
+
+		if err := tx.Commit(); err != nil {
+			return nil, fmt.Errorf("committing initial admin: %w", err)
+		}
+
+		slog.Info("Created initial admin user")
 	}
 
 	slog.Info("Successfully connected to database")

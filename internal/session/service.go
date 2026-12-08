@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math/rand/v2"
 
 	"github.com/Lc9real/Taketori/internal/identity"
@@ -55,6 +56,7 @@ func (s *Service) finishTrialCreateNext(ctx context.Context, req FinishTrialRequ
 		return FinishTrialResponse{}, fmt.Errorf("trial 0 does not exist")
 	}
 	if sess.Status != "in_progress" {
+		slog.Warn("why", "status", sess.Status, "id", sess.Id)
 		return FinishTrialResponse{}, ErrSessionInactive
 	}
 	matching := countMatchingDigits(sess.Trials[0].PresentedNumber, req.RecalledNumber)

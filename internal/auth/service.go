@@ -3,7 +3,6 @@ package auth
 import (
 	"context"
 	"errors"
-	"log/slog"
 
 	"github.com/Lc9real/Taketori/internal/identity"
 	"github.com/Lc9real/Taketori/internal/user"
@@ -21,31 +20,30 @@ func NewService(users *user.Repository) *Service {
 	}
 }
 
-func (s *Service) Login(ctx context.Context, username string, password string) (string, error) {
+func (s *Service) Login(ctx context.Context, username string, password string) (string, int64, error) {
 	foundUser, err := s.users.GetByUsername(ctx, username)
 
 	if err != nil {
-		slog.Warn("Wtf", "err", err)
-		return "", ErrInvalidCredentials
+		return "", 0, ErrInvalidCredentials
 	}
 
-	if foundUser.PasswordHash != password {
-		return "", ErrInvalidCredentials
+	if foundUser.Password != password {
+		return "", 0, ErrInvalidCredentials
 	}
 
 	token, err := GenerateToken()
 	if err != nil {
-		return "", err
+		return "", 0, err
 	}
 
 	tokenHash := HashToken(token)
 
 	err = s.users.SetToken(ctx, foundUser.Id, tokenHash)
 	if err != nil {
-		return "", err
+		return "", 0, err
 	}
 
-	return token, nil
+	return token, foundUser.Id, nil
 }
 
 func (s *Service) Logout(ctx context.Context, user identity.UserContext) error {

@@ -28,7 +28,7 @@ func (s *Service) CreateUser(ctx context.Context, req UserCreationRequest, admin
 	if !admin.HasRole(identity.RoleAdmin) {
 		return UserCreationResponse{}, ErrNoAccess
 	}
-	userId, err := s.Repo.CreateUser(ctx, req.username, req.passwordHash)
+	userId, err := s.Repo.CreateUser(ctx, req.Username, req.Password)
 	if err != nil {
 		return UserCreationResponse{}, err
 	}

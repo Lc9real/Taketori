@@ -36,7 +36,7 @@ func (r *Repository) GetById(ctx context.Context, id int64) (*User, error) {
 		WHERE id = ?`, id).Scan(
 		&user.Id,
 		&user.Username,
-		&user.PasswordHash,
+		&user.Password,
 		&user.TokenHash,
 		&user.CreatedAt,
 	)
@@ -62,7 +62,7 @@ func (r *Repository) GetByUsername(ctx context.Context, username string) (*User,
 		`, username).Scan(
 		&user.Id,
 		&user.Username,
-		&user.PasswordHash,
+		&user.Password,
 		&user.TokenHash,
 		&user.CreatedAt,
 	)
@@ -157,7 +157,7 @@ func (r *Repository) GetByToken(ctx context.Context, tokenHash string) (*User, e
 	`, tokenHash).Scan(
 		&user.Id,
 		&user.Username,
-		&user.PasswordHash,
+		&user.Password,
 		&user.TokenHash,
 		&user.CreatedAt,
 	)

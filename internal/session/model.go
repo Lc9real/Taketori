@@ -23,8 +23,8 @@ type Session struct {
 }
 
 type SessionCreationResponse struct {
-	SessionId int64
-	Number    int
+	SessionId int64 `json:"session_id"`
+	Number    int   `json:"number"`
 }
 
 type FinishTrialRequest struct {
@@ -35,7 +35,7 @@ type FinishTrialRequest struct {
 }
 
 type FinishTrialResponse struct {
-	Number int
+	Number int `json:"number"`
 }
 
 type FinishSessionRequest struct {
@@ -46,9 +46,9 @@ type FinishSessionRequest struct {
 }
 
 type FinishSessionResponse struct {
-	SessionId int64
-	Status    string
-	Trials    [2]Trial
+	SessionId int64    `json:"session_id"`
+	Status    string   `json:"status"`
+	Trials    [2]Trial `json:"trials"`
 }
 
 type GetSessionsRequest struct {
@@ -56,7 +56,7 @@ type GetSessionsRequest struct {
 }
 
 type GetSessionsResponse struct {
-	Sessions []Session
+	Sessions []Session `json:"sessions"`
 }
 
 type GetSessionRequest struct {
@@ -64,5 +64,5 @@ type GetSessionRequest struct {
 }
 
 type GetSessionResponse struct {
-	Session Session
+	Session Session `json:"session"`
 }

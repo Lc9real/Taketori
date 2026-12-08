@@ -7,24 +7,24 @@ import (
 )
 
 type User struct {
-	Id           int64
-	Username     string
-	PasswordHash string
-	TokenHash    string
-	CreatedAt    time.Time
-	Roles        []identity.Role
+	Id        int64
+	Username  string
+	Password  string
+	TokenHash string
+	CreatedAt time.Time
+	Roles     []identity.Role
 }
 
 type UserCreationRequest struct {
-	username     string
-	passwordHash string
+	Username string `json:"username"`
+	Password string `json:"password"`
 }
 
 type UserCreationResponse struct {
-	Id int64
+	Id int64 `json:"id"`
 }
 
 type RoleAssignRequest struct {
-	Id   int64
-	Role identity.Role
+	Id   int64         `json:"id"`
+	Role identity.Role `json:"role"`
 }
