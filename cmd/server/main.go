@@ -87,6 +87,11 @@ func runServer(cfg *config.Config) {
 		authMiddleware(http.HandlerFunc(userHandler.GetUsers)),
 	)
 
+	mux.Handle(
+		"POST /api/users/changePassword",
+		authMiddleware(http.HandlerFunc(userHandler.ChangePassword)),
+	)
+
 	httpServer := &http.Server{
 		Addr:    cfg.Server.Host + ":" + cfg.Server.Port,
 		Handler: mux,

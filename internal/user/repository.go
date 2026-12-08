@@ -301,3 +301,27 @@ func (r *Repository) ClearToken(ctx context.Context, userId int64, tokenHash str
 
 	return err
 }
+
+func (r *Repository) ChangePassword(ctx context.Context, userId int64, passwordHash string) error {
+	result, err := r.DB.ExecContext(
+		ctx,
+		`UPDATE users
+		SET password_hash = ?
+		WHERE id = ?`,
+		passwordHash,
+		userId,
+	)
+	if err != nil {
+		return err
+	}
+
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if affected == 0 {
+		return sql.ErrNoRows
+	}
+
+	return nil
+}

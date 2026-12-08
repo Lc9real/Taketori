@@ -61,3 +61,24 @@ func (s *Service) AssignRoleToUser(ctx context.Context, req RoleAssignRequest, a
 	}
 	return nil
 }
+
+func (s *Service) ChangePassword(ctx context.Context, req PasswordCangeRequest, user identity.UserContext) error {
+	if !user.HasRole(identity.RoleAdmin) {
+		if req.UserId != 0 && req.UserId != user.Id {
+			return ErrNoAccess
+		}
+		userPass, err := s.Repo.GetById(ctx, user.Id)
+		if err != nil {
+			return err
+		}
+		// TODO: user not found
+		req.UserId = user.Id
+		if userPass.Password != req.OldPassword {
+			return ErrNoAccess
+		}
+	}
+
+	err := s.Repo.ChangePassword(ctx, req.UserId, req.Password)
+	return err
+
+}

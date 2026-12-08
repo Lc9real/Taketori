@@ -32,3 +32,10 @@ type RoleAssignRequest struct {
 type UsersResponse struct {
 	Users []User `json:"users"`
 }
+
+type PasswordCangeRequest struct {
+	UserId      int64  `json:"user_id"`
+	Username    string `json:"username"`
+	Password    string `json:"password"`
+	OldPassword string `json:"old_password"`
+}
