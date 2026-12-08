@@ -82,6 +82,11 @@ func runServer(cfg *config.Config) {
 		authMiddleware(http.HandlerFunc(userHandler.AssignRoleToUser)),
 	)
 
+	mux.Handle(
+		"GET /api/users",
+		authMiddleware(http.HandlerFunc(userHandler.GetUsers)),
+	)
+
 	httpServer := &http.Server{
 		Addr:    cfg.Server.Host + ":" + cfg.Server.Port,
 		Handler: mux,

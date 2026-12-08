@@ -24,6 +24,18 @@ func (s *Service) GetUser(ctx context.Context, id int64) (*User, error) {
 	return s.Repo.GetById(ctx, id)
 }
 
+func (s *Service) GetUsers(ctx context.Context, user identity.UserContext) (UsersResponse, error) {
+	if !user.HasRole(identity.RoleAdmin) {
+		return UsersResponse{}, ErrNoAccess
+	}
+	users, err := s.Repo.GetUsers(ctx)
+	if err != nil {
+		return UsersResponse{}, err
+	}
+	return UsersResponse{Users: users}, nil
+
+}
+
 func (s *Service) CreateUser(ctx context.Context, req UserCreationRequest, admin identity.UserContext) (UserCreationResponse, error) {
 	if !admin.HasRole(identity.RoleAdmin) {
 		return UserCreationResponse{}, ErrNoAccess

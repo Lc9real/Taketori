@@ -28,3 +28,7 @@ type RoleAssignRequest struct {
 	Id   int64         `json:"id"`
 	Role identity.Role `json:"role"`
 }
+
+type UsersResponse struct {
+	Users []User `json:"users"`
+}

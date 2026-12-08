@@ -90,6 +90,38 @@ func (r *Repository) CreateUser(ctx context.Context, username string, passwordHa
 	return result.LastInsertId()
 }
 
+func (r *Repository) GetUsers(ctx context.Context) ([]User, error) {
+	users := []User{}
+
+	rs, err := r.DB.QueryContext(ctx, `SELECT id, username, created_at FROM users`)
+	if err != nil {
+		return nil, err
+	}
+
+	for rs.Next() {
+		user := &User{}
+		if err := rs.Scan(
+			&user.Id,
+			&user.Username,
+			&user.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+
+		users = append(users, *user)
+	}
+	if err := rs.Err(); err != nil {
+		rs.Close()
+		return nil, err
+	}
+
+	if err := rs.Close(); err != nil {
+		return nil, err
+	}
+
+	return users, nil
+}
+
 func (r *Repository) AddRole(ctx context.Context, userId int64, role identity.Role) error {
 	roleId, err := roleToId(role)
 	if err != nil {

@@ -89,3 +89,28 @@ func (h *Handler) AssignRoleToUser(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusNoContent)
 }
+
+func (h *Handler) GetUsers(w http.ResponseWriter, r *http.Request) {
+	user, ok := identity.GetUser(r.Context())
+	if !ok {
+		http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
+		return
+	}
+
+	resp, err := h.service.GetUsers(r.Context(), user)
+	if err != nil {
+		if errors.Is(err, ErrNoAccess) {
+			http.Error(w, `{"error":"access denied"}`, http.StatusForbidden)
+			return
+		}
+
+		slog.Error("failed to create user", "err", err)
+		http.Error(w, `{"error":"internal server error"}`, http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+
+	_ = json.NewEncoder(w).Encode(resp)
+}
