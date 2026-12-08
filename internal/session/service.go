@@ -29,7 +29,8 @@ func NewService(repo *Repository) *Service {
 func (s *Service) startSession(ctx context.Context, user identity.UserContext) (SessionCreationResponse, error) {
 	randomNum := rand.IntN(100_000_000)
 
-	sessionId, err := s.Repo.CreateSessionWithFirstTrial(ctx, user.Id, randomNum)
+	secondNumber := rand.IntN(100_000_000)
+	sessionId, err := s.Repo.CreateSessionWithFirstTrial(ctx, user.Id, randomNum, secondNumber)
 	if err != nil {
 		return SessionCreationResponse{}, err
 	}
@@ -40,20 +41,13 @@ func (s *Service) startSession(ctx context.Context, user identity.UserContext) (
 	}
 
 	return SessionCreationResponse{
-		SessionId: sess.Id,
-		Number:    randomNum,
+		SessionId:    sess.Id,
+		Number:       randomNum,
+		SecondNumber: secondNumber,
 	}, nil
 }
 
 func (s *Service) finishTrialCreateNext(ctx context.Context, req FinishTrialRequest, user identity.UserContext) (FinishTrialResponse, error) {
-	if req.SessionId <= 0 ||
-		req.LearningTimeMs < 0 ||
-		req.RecallTimeMs < 0 ||
-		req.RecalledNumber < 0 ||
-		req.RecalledNumber >= 100_000_000 {
-		return FinishTrialResponse{}, ErrInvalidInput
-	}
-
 	sess, err := s.Repo.GetSessionById(ctx, req.SessionId)
 	if err != nil {
 		return FinishTrialResponse{}, err
@@ -68,8 +62,16 @@ func (s *Service) finishTrialCreateNext(ctx context.Context, req FinishTrialRequ
 		slog.Warn("why", "status", sess.Status, "id", sess.Id)
 		return FinishTrialResponse{}, ErrSessionInactive
 	}
+
+	if req.SessionId <= 0 ||
+		req.LearningTimeMs < 0 ||
+		req.RecallTimeMs < 0 ||
+		req.RecalledNumber < 0 ||
+		req.RecalledNumber >= 100_000_000 {
+		return FinishTrialResponse{}, ErrInvalidInput
+	}
 	matching := countMatchingDigits(sess.Trials[0].PresentedNumber, req.RecalledNumber)
-	var randomNum int = rand.IntN(100_000_000)
+	randomNum := sess.Trials[1].PresentedNumber
 	err = s.Repo.FinishTrialAndCreateNext(
 		ctx,
 		sess.Trials[0].Id,
@@ -87,14 +89,6 @@ func (s *Service) finishTrialCreateNext(ctx context.Context, req FinishTrialRequ
 }
 
 func (s *Service) finishSession(ctx context.Context, req FinishSessionRequest, user identity.UserContext) (FinishSessionResponse, error) {
-	if req.SessionId <= 0 ||
-		req.LearningTimeMs < 0 ||
-		req.RecallTimeMs < 0 ||
-		req.RecalledNumber < 0 ||
-		req.RecalledNumber >= 100_000_000 {
-		return FinishSessionResponse{}, ErrInvalidInput
-	}
-
 	sess, err := s.Repo.GetSessionById(ctx, req.SessionId)
 	if err != nil {
 		return FinishSessionResponse{}, err
@@ -102,11 +96,19 @@ func (s *Service) finishSession(ctx context.Context, req FinishSessionRequest, u
 	if sess.UserId != user.Id {
 		return FinishSessionResponse{}, ErrNoAccess
 	}
-	if sess.Trials[1].Id == 0 {
+	if sess.Trials[1].Id == 0 || sess.Trials[0].RecalledNumber == nil {
 		return FinishSessionResponse{}, ErrAlreadyProcessed
 	}
 	if sess.Status != "in_progress" {
 		return FinishSessionResponse{}, ErrSessionInactive
+	}
+
+	if req.SessionId <= 0 ||
+		req.LearningTimeMs < 0 ||
+		req.RecallTimeMs < 0 ||
+		req.RecalledNumber < 0 ||
+		req.RecalledNumber >= 100_000_000 {
+		return FinishSessionResponse{}, ErrInvalidInput
 	}
 	matching := countMatchingDigits(sess.Trials[1].PresentedNumber, req.RecalledNumber)
 	err = s.Repo.FinishTrialAndFinalizeSession(

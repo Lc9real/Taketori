@@ -67,12 +67,12 @@ func (h *Handler) FinishTrialCreateNext(w http.ResponseWriter, r *http.Request) 
 			http.Error(w, `{"error":"session not in progress"}`, http.StatusBadRequest)
 			return
 		}
-		if errors.Is(err, ErrInvalidInput) {
-			http.Error(w, `{"error":"invalid trial input"}`, http.StatusBadRequest)
-			return
-		}
 		if errors.Is(err, ErrAlreadyProcessed) {
 			http.Error(w, `{"error":"trial already processed or out of order"}`, http.StatusConflict)
+			return
+		}
+		if errors.Is(err, ErrInvalidInput) {
+			http.Error(w, `{"error":"invalid trial input"}`, http.StatusBadRequest)
 			return
 		}
 
@@ -114,12 +114,12 @@ func (h *Handler) FinishSession(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, `{"error":"session not in progress"}`, http.StatusBadRequest)
 			return
 		}
-		if errors.Is(err, ErrInvalidInput) {
-			http.Error(w, `{"error":"invalid trial input"}`, http.StatusBadRequest)
-			return
-		}
 		if errors.Is(err, ErrAlreadyProcessed) {
 			http.Error(w, `{"error":"trial already processed or out of order"}`, http.StatusConflict)
+			return
+		}
+		if errors.Is(err, ErrInvalidInput) {
+			http.Error(w, `{"error":"invalid trial input"}`, http.StatusBadRequest)
 			return
 		}
 

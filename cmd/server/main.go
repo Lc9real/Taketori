@@ -102,6 +102,8 @@ func runServer(cfg *config.Config) {
 		authMiddleware(http.HandlerFunc(userHandler.GetCurrentUser)),
 	)
 
+	registerFrontend(mux)
+
 	httpServer := &http.Server{
 		Addr:              cfg.Server.Host + ":" + cfg.Server.Port,
 		Handler:           mux,

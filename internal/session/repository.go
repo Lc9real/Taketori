@@ -223,7 +223,7 @@ func (r *Repository) FinalizeSession(ctx context.Context, id int64, finished boo
 	return err
 }
 
-func (r *Repository) CreateSessionWithFirstTrial(ctx context.Context, userId int64, presentedNumber int) (int64, error) {
+func (r *Repository) CreateSessionWithFirstTrial(ctx context.Context, userId int64, presentedNumber int, secondNumber int) (int64, error) {
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, err
@@ -255,8 +255,8 @@ func (r *Repository) CreateSessionWithFirstTrial(ctx context.Context, userId int
 
 	_, err = tx.ExecContext(ctx, `
         INSERT INTO trials (session_id, trial_number, presented_number)
-        VALUES (?, 0, ?)
-    `, sessionId, presentedNumber)
+        VALUES (?, 0, ?), (?, 1, ?)
+    `, sessionId, presentedNumber, sessionId, secondNumber)
 	if err != nil {
 		return 0, err
 	}
@@ -276,7 +276,7 @@ func (r *Repository) FinishTrialAndCreateNext(
 	recalledNumber int,
 	correctDigits int,
 	recallTimeMs int64,
-	nextNumber int,
+	_ int,
 ) error {
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {
@@ -319,14 +319,6 @@ func (r *Repository) FinishTrialAndCreateNext(
 		return ErrAlreadyProcessed
 	}
 
-	_, err = tx.ExecContext(ctx, `
-        INSERT INTO trials (session_id, trial_number, presented_number)
-        VALUES (?, 1, ?)
-    `, sessionId, nextNumber)
-	if err != nil {
-		return err
-	}
-
 	return tx.Commit()
 }
 
@@ -354,6 +346,7 @@ func (r *Repository) FinishTrialAndFinalizeSession(
         WHERE id = ?
           AND session_id = ?
           AND learning_time_ms IS NULL
+          AND EXISTS (SELECT 1 FROM trials AS first WHERE first.session_id = trials.session_id AND first.trial_number = 0 AND first.recalled_number IS NOT NULL)
     `,
 		learningTimeMs,
 		recalledNumber,

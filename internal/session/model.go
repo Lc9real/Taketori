@@ -3,28 +3,29 @@ package session
 import "time"
 
 type Trial struct {
-	Id              int64
-	SessionId       int64
-	TrialNumber     int
-	PresentedNumber int
-	LearningTimeMs  *int64
-	RecalledNumber  *int
-	CorrectDigits   *int
-	RecallTimeMs    *int64
+	Id              int64  `json:"id"`
+	SessionId       int64  `json:"session_id"`
+	TrialNumber     int    `json:"trial_number"`
+	PresentedNumber int    `json:"presented_number"`
+	LearningTimeMs  *int64 `json:"learning_time"`
+	RecalledNumber  *int   `json:"recalled_number"`
+	CorrectDigits   *int   `json:"correct_digits"`
+	RecallTimeMs    *int64 `json:"recall_time"`
 }
 
 type Session struct {
-	Id          int64
-	UserId      int64
-	StartedAt   time.Time
-	CompletedAt *time.Time
-	Trials      [2]Trial
-	Status      string
+	Id          int64      `json:"id"`
+	UserId      int64      `json:"user_id"`
+	StartedAt   time.Time  `json:"started_at"`
+	CompletedAt *time.Time `json:"completed_at"`
+	Trials      [2]Trial   `json:"trials"`
+	Status      string     `json:"status"`
 }
 
 type SessionCreationResponse struct {
-	SessionId int64 `json:"session_id"`
-	Number    int   `json:"number"`
+	SessionId    int64 `json:"session_id"`
+	Number       int   `json:"number"`
+	SecondNumber int   `json:"second_number"`
 }
 
 type FinishTrialRequest struct {
