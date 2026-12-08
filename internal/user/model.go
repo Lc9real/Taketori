@@ -1,12 +1,9 @@
 package user
 
-import "time"
+import (
+	"time"
 
-type Role string
-
-const (
-	RoleClient Role = "client"
-	RoleAdmin  Role = "admin"
+	"github.com/Lc9real/Taketori/internal/identity"
 )
 
 type User struct {
@@ -15,5 +12,19 @@ type User struct {
 	PasswordHash string
 	TokenHash    string
 	CreatedAt    time.Time
-	Roles        []Role
+	Roles        []identity.Role
+}
+
+type UserCreationRequest struct {
+	username     string
+	passwordHash string
+}
+
+type UserCreationResponse struct {
+	Id int64
+}
+
+type RoleAssignRequest struct {
+	Id   int64
+	Role identity.Role
 }

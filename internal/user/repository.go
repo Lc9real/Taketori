@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+
+	"github.com/Lc9real/Taketori/internal/identity"
 )
 
 var (
@@ -75,7 +77,7 @@ func (r *Repository) GetByUsername(ctx context.Context, username string) (*User,
 	return user, nil
 }
 
-func (r *Repository) Create(ctx context.Context, username string, passwordHash string) (int64, error) {
+func (r *Repository) CreateUser(ctx context.Context, username string, passwordHash string) (int64, error) {
 	result, err := r.DB.ExecContext(ctx, `
 		INSERT INTO users (username, password_hash)
 		VALUES (?, ?)
@@ -87,7 +89,7 @@ func (r *Repository) Create(ctx context.Context, username string, passwordHash s
 	return result.LastInsertId()
 }
 
-func (r *Repository) AddRole(ctx context.Context, userId int64, role Role) error {
+func (r *Repository) AddRole(ctx context.Context, userId int64, role identity.Role) error {
 	roleId, err := roleToId(role)
 	if err != nil {
 		return err
@@ -114,7 +116,7 @@ func (r *Repository) AddRole(ctx context.Context, userId int64, role Role) error
 	return nil
 }
 
-func (r *Repository) RemoveRole(ctx context.Context, userId int64, role Role) error {
+func (r *Repository) RemoveRole(ctx context.Context, userId int64, role identity.Role) error {
 	roleId, err := roleToId(role)
 	if err != nil {
 		return err
@@ -167,7 +169,7 @@ func (r *Repository) GetByToken(ctx context.Context, tokenHash string) (*User, e
 	return user, nil
 }
 
-func (r *Repository) getRoles(ctx context.Context, userId int64) ([]Role, error) {
+func (r *Repository) getRoles(ctx context.Context, userId int64) ([]identity.Role, error) {
 	rows, err := r.DB.QueryContext(ctx, `
 		SELECT role_id
 		FROM user_roles
@@ -179,7 +181,7 @@ func (r *Repository) getRoles(ctx context.Context, userId int64) ([]Role, error)
 	}
 	defer rows.Close()
 
-	roles := []Role{}
+	roles := []identity.Role{}
 
 	for rows.Next() {
 		var roleId int64
@@ -203,23 +205,23 @@ func (r *Repository) getRoles(ctx context.Context, userId int64) ([]Role, error)
 	return roles, nil
 }
 
-func roleToId(role Role) (int64, error) {
+func roleToId(role identity.Role) (int64, error) {
 	switch role {
-	case RoleClient:
+	case identity.RoleClient:
 		return roleClientId, nil
-	case RoleAdmin:
+	case identity.RoleAdmin:
 		return roleAdminId, nil
 	default:
 		return 0, ErrRoleNotFound
 	}
 }
 
-func idToRole(id int64) (Role, error) {
+func idToRole(id int64) (identity.Role, error) {
 	switch id {
 	case roleClientId:
-		return RoleClient, nil
+		return identity.RoleClient, nil
 	case roleAdminId:
-		return RoleAdmin, nil
+		return identity.RoleAdmin, nil
 	default:
 		return "", ErrRoleNotFound
 	}

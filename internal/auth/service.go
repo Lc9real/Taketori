@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 
+	"github.com/Lc9real/Taketori/internal/identity"
 	"github.com/Lc9real/Taketori/internal/user"
 )
 
@@ -47,7 +48,7 @@ func (s *Service) Login(ctx context.Context, username string, password string) (
 	return token, nil
 }
 
-func (s *Service) Logout(ctx context.Context, user UserContext) error {
+func (s *Service) Logout(ctx context.Context, user identity.UserContext) error {
 	return s.users.ClearToken(
 		ctx,
 		user.Id,

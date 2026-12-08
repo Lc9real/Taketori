@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 
-	"github.com/Lc9real/Taketori/internal/auth"
+	"github.com/Lc9real/Taketori/internal/identity"
 )
 
 var (
@@ -24,7 +24,7 @@ func NewService(repo *Repository) *Service {
 	}
 }
 
-func (s *Service) startSession(ctx context.Context, user auth.UserContext) (SessionCreationResponse, error) {
+func (s *Service) startSession(ctx context.Context, user identity.UserContext) (SessionCreationResponse, error) {
 	randomNum := rand.IntN(100_000_000)
 
 	sessionId, err := s.Repo.CreateSessionWithFirstTrial(ctx, user.Id, randomNum)
@@ -43,7 +43,7 @@ func (s *Service) startSession(ctx context.Context, user auth.UserContext) (Sess
 	}, nil
 }
 
-func (s *Service) finishTrialCreateNext(ctx context.Context, req FinishTrialRequest, user auth.UserContext) (FinishTrialResponse, error) {
+func (s *Service) finishTrialCreateNext(ctx context.Context, req FinishTrialRequest, user identity.UserContext) (FinishTrialResponse, error) {
 	sess, err := s.Repo.GetSessionById(ctx, req.SessionId)
 	if err != nil {
 		return FinishTrialResponse{}, err
@@ -75,7 +75,7 @@ func (s *Service) finishTrialCreateNext(ctx context.Context, req FinishTrialRequ
 	return FinishTrialResponse{Number: randomNum}, nil
 }
 
-func (s *Service) finishSession(ctx context.Context, req FinishSessionRequest, user auth.UserContext) (FinishSessionResponse, error) {
+func (s *Service) finishSession(ctx context.Context, req FinishSessionRequest, user identity.UserContext) (FinishSessionResponse, error) {
 	sess, err := s.Repo.GetSessionById(ctx, req.SessionId)
 	if err != nil {
 		return FinishSessionResponse{}, err
@@ -113,7 +113,7 @@ func (s *Service) finishSession(ctx context.Context, req FinishSessionRequest, u
 	}, nil
 }
 
-func (s *Service) getSessions(ctx context.Context, userId int64, user auth.UserContext) (GetSessionsResponse, error) {
+func (s *Service) getSessions(ctx context.Context, userId int64, user identity.UserContext) (GetSessionsResponse, error) {
 	if userId == 0 {
 		userId = user.Id
 	}
@@ -128,7 +128,7 @@ func (s *Service) getSessions(ctx context.Context, userId int64, user auth.UserC
 	return GetSessionsResponse{Sessions: sess}, nil
 }
 
-func (s *Service) getSession(ctx context.Context, sessionId int64, user auth.UserContext) (GetSessionResponse, error) {
+func (s *Service) getSession(ctx context.Context, sessionId int64, user identity.UserContext) (GetSessionResponse, error) {
 	sess, err := s.Repo.GetSessionById(ctx, sessionId)
 	if err != nil {
 		return GetSessionResponse{}, err

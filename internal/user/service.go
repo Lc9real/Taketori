@@ -1,6 +1,16 @@
 package user
 
-import "context"
+import (
+	"context"
+	"errors"
+
+	"github.com/Lc9real/Taketori/internal/identity"
+)
+
+var (
+	ErrNoAccess        = errors.New("access denied")
+	ErrSessionInactive = errors.New("session is not in progress")
+)
 
 type Service struct {
 	Repo *Repository
@@ -12,4 +22,30 @@ func NewService(repo *Repository) *Service {
 
 func (s *Service) GetUser(ctx context.Context, id int64) (*User, error) {
 	return s.Repo.GetById(ctx, id)
+}
+
+func (s *Service) CreateUser(ctx context.Context, req UserCreationRequest, admin identity.UserContext) (UserCreationResponse, error) {
+	if !admin.HasRole(identity.RoleAdmin) {
+		return UserCreationResponse{}, ErrNoAccess
+	}
+	userId, err := s.Repo.CreateUser(ctx, req.username, req.passwordHash)
+	if err != nil {
+		return UserCreationResponse{}, err
+	}
+	err = s.Repo.AddRole(ctx, userId, identity.RoleClient)
+	if err != nil {
+		return UserCreationResponse{}, err
+	}
+	return UserCreationResponse{Id: userId}, nil
+}
+
+func (s *Service) AssignRoleToUser(ctx context.Context, req RoleAssignRequest, admin identity.UserContext) error {
+	if !admin.HasRole(identity.RoleAdmin) {
+		return ErrNoAccess
+	}
+	err := s.Repo.AddRole(ctx, req.Id, req.Role)
+	if err != nil {
+		return err
+	}
+	return nil
 }

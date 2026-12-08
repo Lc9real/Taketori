@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/Lc9real/Taketori/internal/auth"
+	"github.com/Lc9real/Taketori/internal/identity"
 )
 
 type Handler struct {
@@ -21,7 +21,7 @@ func NewHandler(service *Service) *Handler {
 }
 
 func (h *Handler) StartSession(w http.ResponseWriter, r *http.Request) {
-	user, ok := auth.GetUser(r.Context())
+	user, ok := identity.GetUser(r.Context())
 	if !ok {
 		http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
 		return
@@ -41,7 +41,7 @@ func (h *Handler) StartSession(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) FinishTrialCreateNext(w http.ResponseWriter, r *http.Request) {
-	user, ok := auth.GetUser(r.Context())
+	user, ok := identity.GetUser(r.Context())
 	if !ok {
 		http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
 		return
@@ -80,7 +80,7 @@ func (h *Handler) FinishTrialCreateNext(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *Handler) FinishSession(w http.ResponseWriter, r *http.Request) {
-	user, ok := auth.GetUser(r.Context())
+	user, ok := identity.GetUser(r.Context())
 	if !ok {
 		http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
 		return
@@ -119,7 +119,7 @@ func (h *Handler) FinishSession(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) GetSessions(w http.ResponseWriter, r *http.Request) {
-	user, ok := auth.GetUser(r.Context())
+	user, ok := identity.GetUser(r.Context())
 	if !ok {
 		http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
 		return
@@ -149,7 +149,7 @@ func (h *Handler) GetSessions(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) GetSession(w http.ResponseWriter, r *http.Request) {
-	user, ok := auth.GetUser(r.Context())
+	user, ok := identity.GetUser(r.Context())
 	if !ok {
 		http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
 		return

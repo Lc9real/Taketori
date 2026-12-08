@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/Lc9real/Taketori/internal/identity"
 	"github.com/Lc9real/Taketori/internal/user"
 )
 
@@ -35,13 +36,13 @@ func Middleware(users *user.Repository) func(http.Handler) http.Handler {
 				return
 			}
 
-			userContext := UserContext{
+			userContext := identity.UserContext{
 				Id:        foundUser.Id,
 				Roles:     foundUser.Roles,
 				TokenHash: tokenHash,
 			}
 
-			ctx := WithUser(r.Context(), userContext)
+			ctx := identity.WithUser(r.Context(), userContext)
 
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
