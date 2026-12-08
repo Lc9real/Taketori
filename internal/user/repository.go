@@ -108,6 +108,11 @@ func (r *Repository) GetUsers(ctx context.Context) ([]User, error) {
 			return nil, err
 		}
 
+		user.Roles, err = r.getRoles(ctx, user.Id)
+		if err != nil {
+			return nil, err
+		}
+
 		users = append(users, *user)
 	}
 	if err := rs.Err(); err != nil {

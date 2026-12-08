@@ -15,6 +15,13 @@ type User struct {
 	Roles     []identity.Role
 }
 
+type UserResponse struct {
+	Id        int64           `json:"id"`
+	Username  string          `json:"username"`
+	CreatedAt time.Time       `json:"created_at"`
+	Roles     []identity.Role `json:"roles"`
+}
+
 type UserCreationRequest struct {
 	Username string `json:"username"`
 	Password string `json:"password"`
@@ -29,8 +36,13 @@ type RoleAssignRequest struct {
 	Role identity.Role `json:"role"`
 }
 
+type RoleRemovalRequest struct {
+	Id   int64         `json:"id"`
+	Role identity.Role `json:"role"`
+}
+
 type UsersResponse struct {
-	Users []User `json:"users"`
+	Users []UserResponse `json:"users"`
 }
 
 type PasswordCangeRequest struct {

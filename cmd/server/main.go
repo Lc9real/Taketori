@@ -92,6 +92,16 @@ func runServer(cfg *config.Config) {
 		authMiddleware(http.HandlerFunc(userHandler.ChangePassword)),
 	)
 
+	mux.Handle(
+		"DELETE /api/users/role",
+		authMiddleware(http.HandlerFunc(userHandler.RemoveRole)),
+	)
+
+	mux.Handle(
+		"POST /api/users/current",
+		authMiddleware(http.HandlerFunc(userHandler.GetCurrentUser)),
+	)
+
 	httpServer := &http.Server{
 		Addr:    cfg.Server.Host + ":" + cfg.Server.Port,
 		Handler: mux,

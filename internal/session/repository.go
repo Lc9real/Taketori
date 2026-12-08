@@ -230,6 +230,16 @@ func (r *Repository) CreateSessionWithFirstTrial(ctx context.Context, userId int
 	}
 	defer tx.Rollback()
 
+	_, err = tx.ExecContext(ctx, `
+		UPDATE sessions
+		SET status = 'abandoned', completed_at = CURRENT_TIMESTAMP
+		WHERE user_id = ? AND status = 'in_progress'
+	`, userId)
+
+	if err != nil {
+		return 0, err
+	}
+
 	result, err := tx.ExecContext(ctx, `
         INSERT INTO sessions (user_id)
         VALUES (?)
@@ -281,8 +291,14 @@ func (r *Repository) FinishTrialAndCreateNext(
             correct_digits = ?,
             recall_time_ms = ?
         WHERE id = ?
-          AND session_id = ?
-          AND learning_time_ms IS NULL
+			AND session_id = ?
+			AND learning_time_ms IS NULL
+			AND EXISTS (
+				SELECT 1
+				FROM sessions
+				WHERE id = trials.session_id
+					AND status = 'in_progress'
+  )
     `,
 		learningTimeMs,
 		recalledNumber,

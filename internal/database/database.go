@@ -38,7 +38,7 @@ func Connect(cfg *config.DatabaseConfig) (*Database, error) {
 		return nil, fmt.Errorf("Checking database file: %w", err)
 	}
 
-	db, err := sql.Open("sqlite", cfg.Path)
+	db, err := sql.Open("sqlite", cfg.Path+"?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)")
 	if err != nil {
 		return nil, fmt.Errorf("Opening database: %w", err)
 	}

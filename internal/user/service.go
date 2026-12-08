@@ -10,6 +10,7 @@ import (
 var (
 	ErrNoAccess        = errors.New("access denied")
 	ErrSessionInactive = errors.New("session is not in progress")
+	ErrEmptyValues     = errors.New("empty values")
 )
 
 type Service struct {
@@ -24,19 +25,40 @@ func (s *Service) GetUser(ctx context.Context, id int64) (*User, error) {
 	return s.Repo.GetById(ctx, id)
 }
 
+func (s *Service) GetCurrentUser(ctx context.Context, user identity.UserContext) (UserResponse, error) {
+	userFull, err := s.Repo.GetById(ctx, user.Id)
+	if err != nil {
+		return UserResponse{}, err
+	}
+	return UserResponse{Id: userFull.Id, Username: userFull.Username, CreatedAt: userFull.CreatedAt, Roles: user.Roles}, nil
+}
+
 func (s *Service) GetUsers(ctx context.Context, user identity.UserContext) (UsersResponse, error) {
 	if !user.HasRole(identity.RoleAdmin) {
 		return UsersResponse{}, ErrNoAccess
 	}
-	users, err := s.Repo.GetUsers(ctx)
+	usersFull, err := s.Repo.GetUsers(ctx)
 	if err != nil {
 		return UsersResponse{}, err
+	}
+	users := []UserResponse{}
+	for _, user := range usersFull {
+		users = append(users, UserResponse{
+			Id:        user.Id,
+			Username:  user.Username,
+			CreatedAt: user.CreatedAt,
+			Roles:     user.Roles,
+		})
 	}
 	return UsersResponse{Users: users}, nil
 
 }
 
 func (s *Service) CreateUser(ctx context.Context, req UserCreationRequest, admin identity.UserContext) (UserCreationResponse, error) {
+	if req.Password == "" || req.Username == "" {
+		return UserCreationResponse{}, ErrEmptyValues
+	}
+
 	if !admin.HasRole(identity.RoleAdmin) {
 		return UserCreationResponse{}, ErrNoAccess
 	}
@@ -63,6 +85,9 @@ func (s *Service) AssignRoleToUser(ctx context.Context, req RoleAssignRequest, a
 }
 
 func (s *Service) ChangePassword(ctx context.Context, req PasswordCangeRequest, user identity.UserContext) error {
+	if req.Password == "" {
+		return ErrEmptyValues
+	}
 	if !user.HasRole(identity.RoleAdmin) {
 		if req.UserId != 0 && req.UserId != user.Id {
 			return ErrNoAccess
@@ -81,4 +106,15 @@ func (s *Service) ChangePassword(ctx context.Context, req PasswordCangeRequest, 
 	err := s.Repo.ChangePassword(ctx, req.UserId, req.Password)
 	return err
 
+}
+
+func (s *Service) RemoveRoleFromUser(ctx context.Context, req RoleRemovalRequest, admin identity.UserContext) error {
+	if !admin.HasRole(identity.RoleAdmin) {
+		return ErrNoAccess
+	}
+	err := s.Repo.RemoveRole(ctx, req.Id, req.Role)
+	if err != nil {
+		return err
+	}
+	return nil
 }
