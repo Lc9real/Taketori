@@ -88,6 +88,9 @@ func (s *Service) ChangePassword(ctx context.Context, req PasswordCangeRequest, 
 	if req.Password == "" {
 		return ErrEmptyValues
 	}
+	if req.UserId == 0 {
+		req.UserId = user.Id
+	}
 	if !user.HasRole(identity.RoleAdmin) {
 		if req.UserId != 0 && req.UserId != user.Id {
 			return ErrNoAccess
@@ -97,7 +100,6 @@ func (s *Service) ChangePassword(ctx context.Context, req PasswordCangeRequest, 
 			return err
 		}
 		// TODO: user not found
-		req.UserId = user.Id
 		if userPass.Password != req.OldPassword {
 			return ErrNoAccess
 		}

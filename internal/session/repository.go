@@ -124,7 +124,7 @@ func (r *Repository) GetSessionsByUser(ctx context.Context, userId int64) ([]Ses
 	if err != nil {
 		return nil, err
 	}
-
+	defer rs.Close()
 	for rs.Next() {
 		session := &Session{}
 		if err := rs.Scan(

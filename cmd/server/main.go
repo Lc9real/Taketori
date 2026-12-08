@@ -103,8 +103,12 @@ func runServer(cfg *config.Config) {
 	)
 
 	httpServer := &http.Server{
-		Addr:    cfg.Server.Host + ":" + cfg.Server.Port,
-		Handler: mux,
+		Addr:              cfg.Server.Host + ":" + cfg.Server.Port,
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
 
 	go func() {

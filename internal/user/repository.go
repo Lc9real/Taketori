@@ -97,9 +97,11 @@ func (r *Repository) GetUsers(ctx context.Context) ([]User, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer rs.Close()
 
 	for rs.Next() {
-		user := &User{}
+		user := User{}
+
 		if err := rs.Scan(
 			&user.Id,
 			&user.Username,
@@ -108,20 +110,22 @@ func (r *Repository) GetUsers(ctx context.Context) ([]User, error) {
 			return nil, err
 		}
 
-		user.Roles, err = r.getRoles(ctx, user.Id)
-		if err != nil {
-			return nil, err
-		}
-
-		users = append(users, *user)
+		users = append(users, user)
 	}
+
 	if err := rs.Err(); err != nil {
-		rs.Close()
 		return nil, err
 	}
 
 	if err := rs.Close(); err != nil {
 		return nil, err
+	}
+
+	for i := range users {
+		users[i].Roles, err = r.getRoles(ctx, users[i].Id)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	return users, nil
@@ -165,8 +169,24 @@ func (r *Repository) RemoveRole(ctx context.Context, userId int64, role identity
 
 	result, err := r.DB.ExecContext(ctx, `
 		DELETE FROM user_roles
-		WHERE user_id = ? AND role_id = ?`,
-		userId, roleId)
+		WHERE user_id = ?
+		AND role_id = ?
+		AND (
+			role_id != ?
+			OR EXISTS (
+				SELECT 1
+				FROM user_roles AS other
+				WHERE other.role_id = ?
+					AND other.user_id != ?
+			)
+		)
+	`,
+		userId,
+		roleId,
+		roleAdminId,
+		roleAdminId,
+		userId,
+	)
 	if err != nil {
 		return err
 	}

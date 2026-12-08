@@ -13,6 +13,7 @@ import (
 var (
 	ErrNoAccess        = errors.New("access denied")
 	ErrSessionInactive = errors.New("session is not in progress")
+	ErrInvalidInput    = errors.New("Invalid Input")
 )
 
 type Service struct {
@@ -45,6 +46,14 @@ func (s *Service) startSession(ctx context.Context, user identity.UserContext) (
 }
 
 func (s *Service) finishTrialCreateNext(ctx context.Context, req FinishTrialRequest, user identity.UserContext) (FinishTrialResponse, error) {
+	if req.SessionId <= 0 ||
+		req.LearningTimeMs < 0 ||
+		req.RecallTimeMs < 0 ||
+		req.RecalledNumber < 0 ||
+		req.RecalledNumber >= 100_000_000 {
+		return FinishTrialResponse{}, ErrInvalidInput
+	}
+
 	sess, err := s.Repo.GetSessionById(ctx, req.SessionId)
 	if err != nil {
 		return FinishTrialResponse{}, err
@@ -78,6 +87,14 @@ func (s *Service) finishTrialCreateNext(ctx context.Context, req FinishTrialRequ
 }
 
 func (s *Service) finishSession(ctx context.Context, req FinishSessionRequest, user identity.UserContext) (FinishSessionResponse, error) {
+	if req.SessionId <= 0 ||
+		req.LearningTimeMs < 0 ||
+		req.RecallTimeMs < 0 ||
+		req.RecalledNumber < 0 ||
+		req.RecalledNumber >= 100_000_000 {
+		return FinishSessionResponse{}, ErrInvalidInput
+	}
+
 	sess, err := s.Repo.GetSessionById(ctx, req.SessionId)
 	if err != nil {
 		return FinishSessionResponse{}, err
@@ -86,7 +103,7 @@ func (s *Service) finishSession(ctx context.Context, req FinishSessionRequest, u
 		return FinishSessionResponse{}, ErrNoAccess
 	}
 	if sess.Trials[1].Id == 0 {
-		return FinishSessionResponse{}, fmt.Errorf("trial 1 does not exist")
+		return FinishSessionResponse{}, ErrAlreadyProcessed
 	}
 	if sess.Status != "in_progress" {
 		return FinishSessionResponse{}, ErrSessionInactive
