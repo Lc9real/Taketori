@@ -39,9 +39,12 @@ func runServer(cfg *config.Config) {
 	authService := auth.NewService(userRepository)
 	authHandler := auth.NewHandler(authService)
 	authMiddleware := auth.Middleware(userRepository)
+
 	sessionService := session.NewService(sessionRepository)
 	sessionHandler := session.NewHandler(sessionService)
 
+	userService := user.NewService(userRepository)
+	userHandler := user.NewHandler(userService)
 	mux.HandleFunc("POST /api/login", authHandler.Login)
 
 	mux.Handle(
@@ -69,6 +72,14 @@ func runServer(cfg *config.Config) {
 	mux.Handle(
 		"GET /api/sessions/{sessionId}",
 		authMiddleware(http.HandlerFunc(sessionHandler.GetSession)),
+	)
+	mux.Handle(
+		"POST /api/users/create",
+		authMiddleware(http.HandlerFunc(userHandler.CreateUser)),
+	)
+	mux.Handle(
+		"POST /api/users/assign",
+		authMiddleware(http.HandlerFunc(userHandler.AssignRoleToUser)),
 	)
 
 	httpServer := &http.Server{

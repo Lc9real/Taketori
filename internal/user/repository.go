@@ -12,6 +12,7 @@ var (
 	ErrRoleNotFound      = errors.New("role not found")
 	ErrRoleAlreadyExists = errors.New("user already has this role")
 	ErrRoleNotAssigned   = errors.New("role is not assigned to user")
+	ErrUserNotFound      = errors.New("user not found")
 )
 
 const (
@@ -100,6 +101,9 @@ func (r *Repository) AddRole(ctx context.Context, userId int64, role identity.Ro
 		VALUES (?, ?)
 		ON CONFLICT(user_id, role_id) DO NOTHING`,
 		userId, roleId)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrUserNotFound
+	}
 	if err != nil {
 		return err
 	}
